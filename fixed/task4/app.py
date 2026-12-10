@@ -1,18 +1,25 @@
-import pickle
+import json
 import tempfile
 from pathlib import Path
 
-# per-user temp path (portable)
-DATAFILE = Path(tempfile.gettempdir()) / "vuln_pickle.dat"
+# Use the OS temp directory so the path works on Windows, macOS, and Linux
+DATAFILE = Path(tempfile.gettempdir()) / "fixed_task4.json"
+
 
 def save(obj):
+    # Ensure parent directory exists before writing
     DATAFILE.parent.mkdir(parents=True, exist_ok=True)
-    # уязвимо: записваме pickle директно
-    with open(DATAFILE, "wb") as fh:
-        fh.write(pickle.dumps(obj))
+
+    # Serialize data to JSON instead of pickle (no arbitrary object/code execution)
+    payload = json.dumps(obj)
+    DATAFILE.write_text(payload, encoding="utf-8")
+
 
 def load_and_use():
-    with open(DATAFILE, "rb") as fh:
-        obj = pickle.loads(fh.read())
-    # ако обектът има run(), изпълняваме го (уязвимо)
-    return obj.run() if hasattr(obj, "run") else obj
+    # Return None if no saved file exists yet
+    if not DATAFILE.exists():
+        return None
+
+    # Read UTF-8 text and parse strictly as JSON data (never calling obj.run())
+    raw = DATAFILE.read_text(encoding="utf-8")
+    return json.loads(raw)
